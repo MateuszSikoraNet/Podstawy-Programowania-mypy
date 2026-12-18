@@ -1,0 +1,28 @@
+[project]
+name = "podstawy-programowania-mypy"
+version = "1.0.0"
+requires-python = ">=3.12, <3.15"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+]
+
+[tool.uv]
+# This is not a library to publish, only a project whose dependencies uv manages.
+package = false
+
+[tool.pytest.ini_options]
+# Lets the tests do "from gradebook import Gradebook".
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.mypy]
+# The strictest mode: every function must have full type annotations.
+strict = true
+# Lets mypy find "gradebook" imported in the tests.
+mypy_path = "src"
+# Plain "mypy" checks both the code and the tests.
+files = ["src", "tests"]

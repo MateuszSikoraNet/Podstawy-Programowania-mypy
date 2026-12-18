@@ -1,0 +1,46 @@
+name: pytest + mypy
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13", "3.14"]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v5
+
+      - name: Install uv and Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies from uv.lock
+        run: uv sync --locked
+
+      # The tests guard the behaviour: fixing the code must not change what it does.
+      - name: Run tests
+        run: uv run pytest -v
+
+      # Silencing a warning with a comment is not fixing it.
+      # "!cancelled()" runs this step (and the next) even when the tests failed.
+      - name: Check that no warnings are silenced in src
+        if: ${{ !cancelled() }}
+        run: |
+          if grep -rnE 'type:[[:space:]]*ignore' src; then
+            echo "::error::Fix the code instead of silencing mypy with a comment."
+            exit 1
+          fi
+
+      # --config-file= ignores the configuration file, so --strict always applies.
+      - name: Run mypy --strict
+        if: ${{ !cancelled() }}
+        env:
+          MYPYPATH: src
+        run: uv run mypy --strict --config-file= src tests
